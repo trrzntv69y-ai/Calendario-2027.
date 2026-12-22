@@ -107,6 +107,7 @@ textarea:focus{outline:2px solid var(--acc)}
 :root[data-skin="cafe"]{--bg:#f3ebe2;--bg2:#e0cdb6;--card:#fffaf3;--tx:#3a2a1c;--mut:#85705c;--line:#e6d8c6;--acc:#a0522d;--g1:#a0522d;--g2:#d9902f}
 :root[data-skin="medianoche"]{--bg:#0b1026;--bg2:#04050d;--card:#151c3a;--tx:#e8ecff;--mut:#8f9bd0;--line:#263058;--acc:#5b8cff;--g1:#5b8cff;--g2:#b06bff}
 :root[data-skin="neon"]{--bg:#0d0221;--bg2:#000;--card:#1a0b3b;--tx:#f4eaff;--mut:#b79ee0;--line:#3a1f6e;--acc:#00f5d4;--g1:#00f5d4;--g2:#ff2bd6}
+.d.C{background-color:#e5484d}
 </style>
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -131,7 +132,7 @@ function needLogin(auth,U){
       };
     };
     U.onAuthStateChanged(auth,u=>{
-      if(u){if(box){box.remove();box=null}res()}
+      if(u){window.userEmail=u.email||"";if(box){box.remove();box=null}res()}
       else{if(document.body)build();else document.addEventListener("DOMContentLoaded",build)}
     });
   });
@@ -158,7 +159,7 @@ window.dbReady=(async()=>{
 </script>
 </head>
 <body>
-<div id="tabs"><button id="b1" class="on">Calendario</button><button id="b2">Notas</button><button id="b4">Hoy</button><button id="b3">💙</button></div>
+<div id="tabs"><button id="b1" class="on">Calendario</button><button id="b2">Notas</button><button id="b4">Hoy</button></div>
 <div id="track"></div>
 <div id="notes">
   <textarea id="nt" rows="2" placeholder="Nueva nota, p. ej. lista de la compra"></textarea>
@@ -234,7 +235,7 @@ function marks(){
     el.classList.toggle("P",libres.has(el.dataset.k));el.classList.toggle("sel",sel.has(el.dataset.k));
     const ev2=events.filter(e=>e.date===el.dataset.k),n=ev2.length;
     const hy=ev2.some(e=>e.by==="yo"),he=ev2.some(e=>e.by==="ella"),hn=ev2.some(e=>e.by!=="yo"&&e.by!=="ella");
-    el.classList.toggle("C",n>0&&((hy&&he)||hn));el.classList.toggle("Ay",hy&&!he&&!hn);el.classList.toggle("Ae",he&&!hy&&!hn);
+    el.classList.toggle("C",n>0);
   });
 }
 const fmt=k=>{const[y,m,d]=k.split("-");return Number(d)+" de "+MES[m-1]};
@@ -366,11 +367,8 @@ function monthAlert(){
   $("alert").classList.add("on");
 }
 $("ao").onclick=()=>$("alert").classList.remove("on");
-let who="";try{who=localStorage.getItem("who")||""}catch(e){}
-const col=b=>b==="ella"?"var(--rosa)":b==="yo"?"var(--azul)":"var(--cita)";
-function setWho(w){who=w;try{localStorage.setItem("who",w)}catch(e){}$("b3").textContent=w==="ella"?"🩷":"💙";$("wh").classList.remove("on")}
-$("wh").addEventListener("click",e=>{const w=e.target.dataset&&e.target.dataset.w;if(w)setWho(w)});
-$("b3").onclick=()=>$("wh").classList.add("on");
+let who="yo";
+const col=b=>"#e5484d";
 const b5=document.createElement("button");b5.id="b5";b5.textContent="🎨";b5.setAttribute("aria-label","Temas");$("tabs").appendChild(b5);
 const dt=document.createElement("span");dt.id="dot";$("tabs").appendChild(dt);
 function net(){const ok=!!db&&navigator.onLine;dt.style.background=ok?"#2ecc71":"#ff4d4d";dt.title=ok?"Conectado: los cambios llegan a la otra persona":"Sin conexión: los cambios no llegarán a la otra persona"}
@@ -389,7 +387,6 @@ b5.onclick=()=>$("th").classList.add("on");$("tcl").onclick=()=>$("th").classLis
 $("th").addEventListener("click",e=>{if(e.target===$("th"))$("th").classList.remove("on")});
 applySkin(skin);
 $("b4").onclick=()=>{tab(1);track.scrollTo({top:startM*mh(),behavior:"smooth"})};
-if(who)setWho(who);else{who="yo";$("wh").classList.add("on")}
 
 /* Inicio */
 build();
@@ -399,7 +396,7 @@ window.addEventListener("resize",()=>{track.scrollTop=Math.round(track.scrollTop
 (async()=>{
   const timeout=setTimeout(()=>{loaded=true;monthAlert()},120000);
   try{
-    db=await window.dbReady;net();
+    db=await window.dbReady;if(window.userEmail)who=window.userEmail.toLowerCase()==="dani_basura@hotmail.com"?"yo":"ella";net();
     if(db){
       let first=0;
       const done=()=>{if(++first===2){clearTimeout(timeout);loaded=true;monthAlert()}};
