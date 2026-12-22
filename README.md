@@ -1,2 +1,2 @@
-# Calendario-2027.
+# Calendario-2027
 Calendario 
