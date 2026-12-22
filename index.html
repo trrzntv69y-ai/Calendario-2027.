@@ -114,10 +114,32 @@ textarea:focus{outline:2px solid var(--acc)}
 <meta name="apple-mobile-web-app-title" content="Calendario">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <script>
+function needLogin(auth,U){
+  return new Promise(res=>{
+    let box=null;
+    const inp="padding:12px;border:1px solid var(--line,#e3e7ee);border-radius:12px;background:var(--bg,#f6f7f9);color:inherit;font-size:16px;margin-bottom:10px;width:100%;box-sizing:border-box";
+    const build=()=>{
+      if(box)return;
+      box=document.createElement("div");
+      box.style.cssText="position:fixed;inset:0;z-index:100;background:var(--bg,#f6f7f9);display:flex;align-items:center;justify-content:center;padding:20px;font-family:system-ui,-apple-system,sans-serif;color:var(--tx,#1c2430)";
+      box.innerHTML='<form id="lf" style="width:100%;max-width:340px;background:var(--card,#fff);border-radius:22px;padding:22px;box-shadow:0 8px 28px rgba(30,50,120,.2)"><h2 style="margin:0 0 4px">Calendario 2027</h2><p style="margin:0 0 14px;color:var(--mut,#6b7686);font-size:14px">Entra con tu correo y contraseña. Solo te lo pedirá esta primera vez.</p><input id="le" type="email" autocomplete="username" placeholder="Correo" required style="'+inp+'"><input id="lp" type="password" autocomplete="current-password" placeholder="Contraseña" required style="'+inp+'"><button type="submit" style="width:100%;padding:12px;border:0;border-radius:999px;background:linear-gradient(135deg,#4f7cff,#9b3ffc);color:#fff;font-size:16px;font-weight:700">Entrar</button><p id="lm" style="color:#e5484d;font-size:13px;min-height:18px;margin:8px 0 0"></p></form>';
+      document.body.appendChild(box);
+      document.getElementById("lf").onsubmit=async ev=>{
+        ev.preventDefault();const m=document.getElementById("lm");m.textContent="";
+        try{await U.signInWithEmailAndPassword(auth,document.getElementById("le").value.trim(),document.getElementById("lp").value)}
+        catch(e){m.textContent="Correo o contraseña incorrectos."}
+      };
+    };
+    U.onAuthStateChanged(auth,u=>{
+      if(u){if(box){box.remove();box=null}res()}
+      else{if(document.body)build();else document.addEventListener("DOMContentLoaded",build)}
+    });
+  });
+}
 window.dbReady=(async()=>{
   try{
     const V="10.12.2",B="https://www.gstatic.com/firebasejs/"+V+"/";
-    const A=await import(B+"firebase-app.js"),F=await import(B+"firebase-firestore.js");
+    const A=await import(B+"firebase-app.js"),F=await import(B+"firebase-firestore.js"),U=await import(B+"firebase-auth.js");
     const app=A.initializeApp({
       apiKey:"AIzaSyD-epui6rrIDXChxyJUlIZeAEv5mnMh08g",
       authDomain:"calendario-2027-3dee3.firebaseapp.com",
@@ -126,7 +148,7 @@ window.dbReady=(async()=>{
       messagingSenderId:"1097612291417",
       appId:"1:1097612291417:web:a128096eb27c9fa0cdf048"
     });
-    const fs=F.getFirestore(app);
+    const fs=F.getFirestore(app);await needLogin(U.getAuth(app),U);
     return{
       collection:n=>({onSnapshot:cb=>F.onSnapshot(F.collection(fs,n),s=>cb({docs:s.docs.map(d=>({id:d.id,data:()=>d.data()}))}),e=>console.error(e))}),
       doc:p=>({set:o=>F.setDoc(F.doc(fs,p),o),delete:()=>F.deleteDoc(F.doc(fs,p))})
@@ -375,7 +397,7 @@ const mh=()=>track.children[0].offsetHeight;
 requestAnimationFrame(()=>{track.style.scrollBehavior="auto";track.scrollTop=startM*mh()});
 window.addEventListener("resize",()=>{track.scrollTop=Math.round(track.scrollTop/mh())*mh()});
 (async()=>{
-  const timeout=setTimeout(()=>{loaded=true;monthAlert()},10000);
+  const timeout=setTimeout(()=>{loaded=true;monthAlert()},120000);
   try{
     db=await window.dbReady;net();
     if(db){
